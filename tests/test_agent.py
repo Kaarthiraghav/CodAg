@@ -55,3 +55,11 @@ def test_agent_run_turn_with_tool_call(tmp_path: Path):
     assert len(audit_files) >= 1
     content = audit_files[0].read_text(encoding="utf-8")
     assert "files.create_file" in content
+    assert "Creating file" in "".join(chunks)
+
+
+def test_describe_tool_action():
+    from codag.core.agent import _describe_tool_action
+    assert "Creating 2 folder(s)" == _describe_tool_action("files.create_directory", {"paths": ["a", "b"]})
+    assert "Moving 3 file(s)" in _describe_tool_action("files.batch_move", {"moves": [1, 2, 3]})
+    assert "Listing files" in _describe_tool_action("files.list_directory", {"path": "~/Downloads"})

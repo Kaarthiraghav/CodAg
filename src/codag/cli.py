@@ -154,8 +154,8 @@ def _stream_agent_turn(agent: Agent, user_input: str, session_id: str | None = N
                 console.print(text, end="")
                 turn_chunks.append(text)
         elif etype == "tool_started":
-            tool_name = payload.get("tool", "tool")
-            console.print(f"\n[dim]→ Executing {tool_name}...[/dim]")
+            desc = payload.get("description") or f"Running {payload.get('tool', 'tool')}"
+            console.print(f"\n[dim]→ {desc}...[/dim]")
             printed_prefix = False
         elif etype == "tool_finished":
             tool_name = payload.get("tool", "tool")

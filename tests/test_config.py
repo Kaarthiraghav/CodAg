@@ -10,7 +10,8 @@ def test_default_config():
     assert cfg.ollama.host == "http://localhost:11434"
     assert cfg.main.temperature == 0.3
     assert cfg.main.num_ctx == 8192
-    assert cfg.limits.max_model_calls_per_turn == 8
+    assert cfg.limits.max_model_calls_per_turn == 12
+    assert cfg.limits.max_tool_calls_per_turn == 30
     assert cfg.policy.limits.max_files_per_action == 5
     assert "sudo" in cfg.policy.shell.forbidden
 

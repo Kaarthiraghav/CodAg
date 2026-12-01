@@ -42,8 +42,8 @@ class MainModelConfig(BaseModel):
 
 
 class LimitsConfig(BaseModel):
-    max_model_calls_per_turn: int = 8
-    max_tool_calls_per_turn: int = 12
+    max_model_calls_per_turn: int = 12
+    max_tool_calls_per_turn: int = 30
     tool_result_max_chars: int = 6000
     command_timeout_s: int = 60
 

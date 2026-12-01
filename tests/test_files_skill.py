@@ -121,3 +121,10 @@ def test_files_skill_crud(tmp_path: Path):
     assert not img2.exists()
     assert (media_dir / "a.png").exists()
     assert (media_dir / "b.png").exists()
+
+    # Batch create_directory with paths=[...]
+    sub_a = ws / "Docs" / "PDFs"
+    sub_b = ws / "Docs" / "Notes"
+    res_multi = create_directory(paths=[str(sub_a), str(sub_b)])
+    assert res_multi.ok is True
+    assert sub_a.is_dir() and sub_b.is_dir()

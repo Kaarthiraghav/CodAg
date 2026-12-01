@@ -35,6 +35,67 @@ from codag.skills.scheduler.tools import configure_scheduler
 from codag.core.chats import ChatManager
 
 
+def _describe_tool_action(fn_name: str, fn_args: dict[str, Any]) -> str:
+    """Build a concise human-readable description of what a tool call is doing."""
+    if fn_name == "files.list_directory":
+        return f"Listing files in {fn_args.get('path', '.')!r}"
+    if fn_name == "files.search_files":
+        return f"Searching for {fn_args.get('pattern', '*')!r} in {fn_args.get('directory', '.')!r}"
+    if fn_name == "files.read_file":
+        return f"Reading {fn_args.get('path', '')!r}"
+    if fn_name == "files.create_directory":
+        paths = fn_args.get("paths")
+        if isinstance(paths, list) and paths:
+            return f"Creating {len(paths)} folder(s)"
+        return f"Creating folder {fn_args.get('path', '')!r}"
+    if fn_name == "files.create_file":
+        return f"Creating file {fn_args.get('path', '')!r}"
+    if fn_name == "files.edit_file":
+        return f"Editing {fn_args.get('path', '')!r}"
+    if fn_name == "files.move_file":
+        return f"Moving {fn_args.get('source', '')!r} -> {fn_args.get('destination', '')!r}"
+    if fn_name == "files.batch_move":
+        moves = fn_args.get("moves") or []
+        return f"Moving {len(moves)} file(s) into organized folders"
+    if fn_name == "files.delete_file":
+        return f"Moving {fn_args.get('path', '')!r} to trash"
+    if fn_name == "files.create_pdf":
+        return f"Generating PDF {fn_args.get('path', '')!r}"
+    if fn_name == "files.allow_directory":
+        return f"Allowing access to {fn_args.get('path', '')!r}"
+    if fn_name == "web.search":
+        return f"Searching the web for {fn_args.get('query', '')!r}"
+    if fn_name == "web.fetch_page":
+        return f"Reading web page {fn_args.get('url', '')!r}"
+    if fn_name == "web.research_and_verify":
+        return f"Researching & cross-checking {fn_args.get('query', '')!r}"
+    if fn_name == "web.download_file":
+        return f"Downloading {fn_args.get('url', '')!r} -> {fn_args.get('output_path', '')!r}"
+    if fn_name == "web.download_papers":
+        return f"Downloading up to {fn_args.get('max_papers', 25)} papers on {fn_args.get('query', '')!r}"
+    if fn_name == "shell.run_command":
+        return f"Running shell command: {fn_args.get('command', '')!r}"
+    if fn_name == "code.plan_project":
+        return f"Planning project at {fn_args.get('target_dir', '')!r}"
+    if fn_name == "code.build_project":
+        return f"Building project at {fn_args.get('target_dir', '')!r}"
+    if fn_name == "custom_skills.create":
+        return f"Creating custom skill {fn_args.get('skill_name', '')!r}"
+    return f"Running {fn_name}"
+
+
+def _summarize_tool_outcome(fn_name: str, result: ToolResult) -> str:
+    """Return a concise single-line summary of what a tool just did."""
+    first_line = (result.content or "").strip().splitlines()[0] if result.content else ""
+    if not result.ok:
+        return f"  ✗ {first_line[:140]}"
+    if fn_name in {"files.list_directory", "files.search_files", "files.read_file", "web.search", "web.fetch_page", "web.research_and_verify"}:
+        return ""
+    if first_line:
+        return f"  ✓ {first_line[:140]}"
+    return ""
+
+
 class Agent:
     def __init__(
         self,
@@ -287,7 +348,7 @@ class Agent:
                         continue
 
                 # Execute tool
-                yield f"\n[Executing {fn_name}...]\n"
+                yield f"\n→ {_describe_tool_action(fn_name, fn_args)}...\n"
                 tool_def = self.registry.get_tool(fn_name)
                 if not tool_def:
                     err_msg = f"Tool implementation not found for {fn_name}"
@@ -297,6 +358,10 @@ class Agent:
                 result: ToolResult = tool_def(**fn_args)
                 if result.untrusted:
                     ctx.tainted = True
+
+                outcome = _summarize_tool_outcome(fn_name, result)
+                if outcome:
+                    yield f"{outcome}\n"
 
                 self.audit.log_decision(
                     call=call,
@@ -317,12 +382,9 @@ class Agent:
         if ctx.model_calls_count >= max_model_calls or ctx.tool_calls_count >= max_tool_calls:
             yield "\n[Turn limits reached. Stopping tool loop.]\n"
 
-        # 3. Post-turn: extract durable facts strictly from user_message
-        final_content = ""
-        for m in reversed(messages):
-            if m.get("role") == "assistant" and isinstance(m.get("content"), str):
-                final_content = m["content"]
-                break
+        # 3. Post-turn: ensure a clear final summary if the turn ended on tool execution
+        last_role = messages[-1].get("role") if messages else ""
+        final_content = messages[-1].get("content", "") if last_role == "assistant" else ""
 
         if not final_content and ctx.tool_calls_count > 0:
             try:
@@ -336,23 +398,7 @@ class Agent:
                 self._record_turn_usage(ctx, summary_resp)
                 final_content = summary_resp.message.content or ""
                 if final_content:
-                    yield AgentEvent(event_type="text_delta", turn_id=turn_id, payload={"text": final_content})
-            except Exception:
-                pass
-
-        if not final_content and ctx.tool_calls_count > 0:
-            try:
-                summary_resp = self.llm.chat(
-                    model=self.config.models.main,
-                    messages=messages,
-                    settings=self.config.main,
-                    tools=None,
-                    turn_id=turn_id,
-                )
-                self._record_turn_usage(ctx, summary_resp)
-                final_content = summary_resp.message.content or ""
-                if final_content:
-                    yield final_content
+                    yield f"\n{final_content}"
             except Exception:
                 pass
 
@@ -570,7 +616,11 @@ class Agent:
                 yield AgentEvent(
                     event_type="tool_started",
                     turn_id=turn_id,
-                    payload={"tool": fn_name, "arguments": fn_args},
+                    payload={
+                        "tool": fn_name,
+                        "arguments": fn_args,
+                        "description": _describe_tool_action(fn_name, fn_args),
+                    },
                 )
                 tool_def = self.registry.get_tool(fn_name)
                 if not tool_def:

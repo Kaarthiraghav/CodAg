@@ -26,8 +26,8 @@ num_ctx     = 8192
 think       = false
 
 [limits]
-max_model_calls_per_turn = 8
-max_tool_calls_per_turn  = 12
+max_model_calls_per_turn = 12
+max_tool_calls_per_turn  = 30
 tool_result_max_chars    = 6000
 command_timeout_s        = 60
 

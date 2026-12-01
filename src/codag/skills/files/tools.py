@@ -269,15 +269,31 @@ def move_file(source: str, destination: str) -> ToolResult:
 @tool(
     name="files.create_directory",
     tier=RiskTier.SAFE_WRITE,
-    description="Create a real directory (and any missing parent directories) on disk.",
+    description="Create one or more real directories on disk (pass `path` for one folder or `paths` list for multiple folders at once).",
 )
-def create_directory(path: str) -> ToolResult:
+def create_directory(path: str = "", paths: list[str] | None = None) -> ToolResult:
     if not _file_tools_instance.sandbox:
         return ToolResult(call_id="", ok=False, content="Environment not configured.")
+    targets: list[str] = []
+    if path:
+        targets.append(path)
+    if paths:
+        targets.extend(p for p in paths if p)
+    if not targets:
+        return ToolResult(call_id="", ok=False, content="Provide `path` or `paths` to create.")
     try:
-        resolved, _ = _file_tools_instance.sandbox.check_write(path)
-        resolved.mkdir(parents=True, exist_ok=True)
-        return ToolResult(call_id="", ok=True, content=f"Created directory '{resolved}'.")
+        created: list[str] = []
+        for t in targets:
+            resolved, _ = _file_tools_instance.sandbox.check_write(t)
+            resolved.mkdir(parents=True, exist_ok=True)
+            created.append(str(resolved))
+        if len(created) == 1:
+            return ToolResult(call_id="", ok=True, content=f"Created directory '{created[0]}'.")
+        return ToolResult(
+            call_id="",
+            ok=True,
+            content=f"Created {len(created)} directories:\n" + "\n".join(f"- {c}" for c in created),
+        )
     except SandboxError as exc:
         return ToolResult(call_id="", ok=False, content=str(exc))
     except Exception as exc:
@@ -287,7 +303,7 @@ def create_directory(path: str) -> ToolResult:
 @tool(
     name="files.batch_move",
     tier=RiskTier.CONFIRM,
-    description="Move multiple files into destination folders in one batch. Pass moves as a list of {'source': ..., 'destination': ...} objects.",
+    description="Move multiple files into destination folders in one batch (automatically creates missing destination folders). Pass moves as [{'source': ..., 'destination': ...}].",
 )
 def batch_move(moves: list[dict[str, str]]) -> ToolResult:
     if not _file_tools_instance.sandbox or not _file_tools_instance.snapshots:
