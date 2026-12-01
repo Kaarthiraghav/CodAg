@@ -45,6 +45,12 @@ def _describe_tool_action(fn_name: str, fn_args: dict[str, Any]) -> str:
         return f"Reading {fn_args.get('path', '')!r}"
     if fn_name == "files.create_directory":
         paths = fn_args.get("paths")
+        if isinstance(paths, str):
+            try:
+                import json
+                paths = json.loads(paths)
+            except Exception:
+                pass
         if isinstance(paths, list) and paths:
             return f"Creating {len(paths)} folder(s)"
         return f"Creating folder {fn_args.get('path', '')!r}"
@@ -56,7 +62,14 @@ def _describe_tool_action(fn_name: str, fn_args: dict[str, Any]) -> str:
         return f"Moving {fn_args.get('source', '')!r} -> {fn_args.get('destination', '')!r}"
     if fn_name == "files.batch_move":
         moves = fn_args.get("moves") or []
-        return f"Moving {len(moves)} file(s) into organized folders"
+        if isinstance(moves, str):
+            try:
+                import json
+                moves = json.loads(moves)
+            except Exception:
+                pass
+        count = len(moves) if isinstance(moves, list) else 1
+        return f"Moving {count} file(s) into organized folders"
     if fn_name == "files.delete_file":
         return f"Moving {fn_args.get('path', '')!r} to trash"
     if fn_name == "files.create_pdf":

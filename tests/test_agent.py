@@ -62,4 +62,5 @@ def test_describe_tool_action():
     from codag.core.agent import _describe_tool_action
     assert "Creating 2 folder(s)" == _describe_tool_action("files.create_directory", {"paths": ["a", "b"]})
     assert "Moving 3 file(s)" in _describe_tool_action("files.batch_move", {"moves": [1, 2, 3]})
+    assert "Moving 2 file(s)" in _describe_tool_action("files.batch_move", {"moves": '[{"source":"a"},{"source":"b"}]'})
     assert "Listing files" in _describe_tool_action("files.list_directory", {"path": "~/Downloads"})

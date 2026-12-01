@@ -128,3 +128,16 @@ def test_files_skill_crud(tmp_path: Path):
     res_multi = create_directory(paths=[str(sub_a), str(sub_b)])
     assert res_multi.ok is True
     assert sub_a.is_dir() and sub_b.is_dir()
+
+    # batch_move accepts JSON string, handles leading-space filenames & non-existent extensionless target folders
+    import json
+    spaced = ws / " SpacedDoc.pdf"
+    spaced.write_bytes(b"%PDF-1.4\ntest")
+    pdf_folder = ws / "SortedPDFs"  # does not exist yet
+    payload = json.dumps([
+        {"source": str(ws / "SpacedDoc.pdf"), "destination": str(pdf_folder)}
+    ])
+    res_json_bm = batch_move(payload)
+    assert res_json_bm.ok is True
+    assert not spaced.exists()
+    assert (pdf_folder / " SpacedDoc.pdf").exists()

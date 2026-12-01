@@ -114,7 +114,7 @@ def read_file(path: str, max_chars: int = 8000) -> ToolResult:
     if not _file_tools_instance.sandbox:
         return ToolResult(call_id="", ok=False, content="Sandbox not configured.")
     try:
-        resolved = _file_tools_instance.sandbox.check_read(path)
+        resolved = _resolve_existing_source(_file_tools_instance.sandbox, path)
         if not resolved.is_file():
             return ToolResult(call_id="", ok=False, content=f"Not a file: {path}")
 
@@ -237,6 +237,26 @@ def edit_file(path: str, old_str: str, new_str: str) -> ToolResult:
         return ToolResult(call_id="", ok=False, content=f"Error editing file: {exc}")
 
 
+def _resolve_existing_source(sandbox: Sandbox, source: str) -> Path:
+    """Resolve an existing file/folder, falling back to whitespace-trimmed filename match."""
+    src_res = sandbox.check_read(source)
+    if src_res.exists():
+        return src_res
+    if src_res.parent.is_dir():
+        target_stripped = src_res.name.strip()
+        for cand in src_res.parent.iterdir():
+            if cand.name.strip() == target_stripped:
+                return sandbox.check_read(cand)
+    return src_res
+
+
+def _resolve_move_destination(src_res: Path, dst_res: Path, raw_dst: str) -> Path:
+    """If destination is a directory (existing, trailing slash, or extensionless folder for a file), place inside it."""
+    if dst_res.is_dir() or raw_dst.endswith("/") or (not dst_res.exists() and not dst_res.suffix and src_res.suffix):
+        return dst_res / src_res.name
+    return dst_res
+
+
 @tool(
     name="files.move_file",
     tier=RiskTier.CONFIRM,
@@ -246,18 +266,19 @@ def move_file(source: str, destination: str) -> ToolResult:
     if not _file_tools_instance.sandbox or not _file_tools_instance.snapshots:
         return ToolResult(call_id="", ok=False, content="Environment not configured.")
     try:
-        src_res = _file_tools_instance.sandbox.check_read(source)
+        src_res = _resolve_existing_source(_file_tools_instance.sandbox, source)
         dst_res, _ = _file_tools_instance.sandbox.check_write(destination)
         if not src_res.exists():
             return ToolResult(call_id="", ok=False, content=f"Source path not found: {source}")
 
+        dst_res = _resolve_move_destination(src_res, dst_res, destination)
         dst_res.parent.mkdir(parents=True, exist_ok=True)
         undo_token = _file_tools_instance.snapshots.record_move(src_res, dst_res)
         src_res.rename(dst_res)
         return ToolResult(
             call_id="",
             ok=True,
-            content=f"Moved {source} to {destination}.",
+            content=f"Moved '{src_res.name}' -> '{dst_res}'.",
             undo_token=undo_token,
         )
     except SandboxError as exc:
@@ -271,14 +292,20 @@ def move_file(source: str, destination: str) -> ToolResult:
     tier=RiskTier.SAFE_WRITE,
     description="Create one or more real directories on disk (pass `path` for one folder or `paths` list for multiple folders at once).",
 )
-def create_directory(path: str = "", paths: list[str] | None = None) -> ToolResult:
+def create_directory(path: str = "", paths: list[str] | str | None = None) -> ToolResult:
+    import json
     if not _file_tools_instance.sandbox:
         return ToolResult(call_id="", ok=False, content="Environment not configured.")
+    if isinstance(paths, str):
+        try:
+            paths = json.loads(paths)
+        except Exception:
+            paths = [paths]
     targets: list[str] = []
     if path:
         targets.append(path)
-    if paths:
-        targets.extend(p for p in paths if p)
+    if isinstance(paths, list):
+        targets.extend(p for p in paths if isinstance(p, str) and p)
     if not targets:
         return ToolResult(call_id="", ok=False, content="Provide `path` or `paths` to create.")
     try:
@@ -305,9 +332,15 @@ def create_directory(path: str = "", paths: list[str] | None = None) -> ToolResu
     tier=RiskTier.CONFIRM,
     description="Move multiple files into destination folders in one batch (automatically creates missing destination folders). Pass moves as [{'source': ..., 'destination': ...}].",
 )
-def batch_move(moves: list[dict[str, str]]) -> ToolResult:
+def batch_move(moves: list[dict[str, str]] | str) -> ToolResult:
+    import json
     if not _file_tools_instance.sandbox or not _file_tools_instance.snapshots:
         return ToolResult(call_id="", ok=False, content="Environment not configured.")
+    if isinstance(moves, str):
+        try:
+            moves = json.loads(moves)
+        except Exception as exc:
+            return ToolResult(call_id="", ok=False, content=f"Invalid JSON in moves: {exc}")
     if not moves or not isinstance(moves, list):
         return ToolResult(call_id="", ok=False, content="Provide a non-empty list of {'source', 'destination'} items.")
 
@@ -322,13 +355,12 @@ def batch_move(moves: list[dict[str, str]]) -> ToolResult:
             errors.append(f"Invalid move entry: {item}")
             continue
         try:
-            src_res = _file_tools_instance.sandbox.check_read(src)
+            src_res = _resolve_existing_source(_file_tools_instance.sandbox, src)
             dst_res, _ = _file_tools_instance.sandbox.check_write(dst)
             if not src_res.exists():
                 errors.append(f"Not found: {src}")
                 continue
-            if dst_res.is_dir():
-                dst_res = dst_res / src_res.name
+            dst_res = _resolve_move_destination(src_res, dst_res, dst)
             dst_res.parent.mkdir(parents=True, exist_ok=True)
             _file_tools_instance.snapshots.record_move(src_res, dst_res)
             src_res.rename(dst_res)
