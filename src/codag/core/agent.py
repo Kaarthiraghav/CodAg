@@ -154,7 +154,7 @@ class Agent:
         # 1. Route to select relevant skill (or none for plain conversation)
         selected_skill = self.router.route(user_message, settings=self.config.main)
         if selected_skill:
-            specs = self.registry.get_specs_for_skill(selected_skill)[:8]
+            specs = self.registry.get_specs_for_skill(selected_skill)[:16]
             tool_definitions = self._convert_specs_to_ollama_tools(specs)
         else:
             specs = []
@@ -416,7 +416,7 @@ class Agent:
 
         selected_skill = self.router.route(user_message, settings=self.config.main)
         if selected_skill:
-            specs = self.registry.get_specs_for_skill(selected_skill)[:8]
+            specs = self.registry.get_specs_for_skill(selected_skill)[:16]
             tool_definitions = self._convert_specs_to_ollama_tools(specs)
         else:
             specs = []

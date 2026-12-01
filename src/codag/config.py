@@ -63,8 +63,10 @@ class WebConfig(BaseModel):
 
 
 class WorkspacePolicy(BaseModel):
-    roots: list[str] = Field(default_factory=lambda: ["~/CodAg/workspace"])
-    read_roots: list[str] = Field(default_factory=lambda: ["~/Documents", "~/Downloads", "~/CodAg", "/Volumes"])
+    roots: list[str] = Field(
+        default_factory=lambda: ["~/CodAg/workspace", "~/Documents", "~/Desktop", "~/Downloads", "/Volumes"]
+    )
+    read_roots: list[str] = Field(default_factory=lambda: ["~", "/Volumes"])
 
 
 class PolicyLimits(BaseModel):
@@ -132,7 +134,12 @@ def load_codag_env(data_dir: Path | str | None = None) -> None:
 
 def load_config(config_dir: Path | str | None = None) -> CodagConfig:
     load_codag_env()
-    base_dir = Path(config_dir) if config_dir else Path("config")
+    if config_dir is None or str(config_dir) == "config":
+        cwd_cfg = Path("config")
+        repo_cfg = Path(__file__).resolve().parents[2] / "config"
+        base_dir = cwd_cfg if cwd_cfg.is_dir() else repo_cfg
+    else:
+        base_dir = Path(config_dir)
     codag_file = base_dir / "codag.toml"
     policy_file = base_dir / "policy.toml"
 

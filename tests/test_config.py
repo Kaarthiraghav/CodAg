@@ -33,3 +33,10 @@ max_files_per_action = 10
     assert cfg.models.main == "custom-main"
     assert cfg.models.embedding == "custom-embed"
     assert cfg.policy.limits.max_files_per_action == 10
+
+
+def test_load_config_falls_back_to_repo_config_outside_repo(tmp_path: Path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    cfg = load_config("config")
+    assert "~/Downloads" in cfg.policy.workspace.roots
+    assert "~/Documents" in cfg.policy.workspace.roots

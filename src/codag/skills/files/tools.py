@@ -267,6 +267,70 @@ def move_file(source: str, destination: str) -> ToolResult:
 
 
 @tool(
+    name="files.create_directory",
+    tier=RiskTier.SAFE_WRITE,
+    description="Create a real directory (and any missing parent directories) on disk.",
+)
+def create_directory(path: str) -> ToolResult:
+    if not _file_tools_instance.sandbox:
+        return ToolResult(call_id="", ok=False, content="Environment not configured.")
+    try:
+        resolved, _ = _file_tools_instance.sandbox.check_write(path)
+        resolved.mkdir(parents=True, exist_ok=True)
+        return ToolResult(call_id="", ok=True, content=f"Created directory '{resolved}'.")
+    except SandboxError as exc:
+        return ToolResult(call_id="", ok=False, content=str(exc))
+    except Exception as exc:
+        return ToolResult(call_id="", ok=False, content=f"Error creating directory: {exc}")
+
+
+@tool(
+    name="files.batch_move",
+    tier=RiskTier.CONFIRM,
+    description="Move multiple files into destination folders in one batch. Pass moves as a list of {'source': ..., 'destination': ...} objects.",
+)
+def batch_move(moves: list[dict[str, str]]) -> ToolResult:
+    if not _file_tools_instance.sandbox or not _file_tools_instance.snapshots:
+        return ToolResult(call_id="", ok=False, content="Environment not configured.")
+    if not moves or not isinstance(moves, list):
+        return ToolResult(call_id="", ok=False, content="Provide a non-empty list of {'source', 'destination'} items.")
+
+    moved: list[str] = []
+    errors: list[str] = []
+    for item in moves:
+        if not isinstance(item, dict):
+            continue
+        src = item.get("source") or item.get("src") or ""
+        dst = item.get("destination") or item.get("dst") or ""
+        if not src or not dst:
+            errors.append(f"Invalid move entry: {item}")
+            continue
+        try:
+            src_res = _file_tools_instance.sandbox.check_read(src)
+            dst_res, _ = _file_tools_instance.sandbox.check_write(dst)
+            if not src_res.exists():
+                errors.append(f"Not found: {src}")
+                continue
+            if dst_res.is_dir():
+                dst_res = dst_res / src_res.name
+            dst_res.parent.mkdir(parents=True, exist_ok=True)
+            _file_tools_instance.snapshots.record_move(src_res, dst_res)
+            src_res.rename(dst_res)
+            moved.append(f"{src_res.name} -> {dst_res}")
+        except Exception as exc:
+            errors.append(f"{src}: {exc}")
+
+    summary = f"Moved {len(moved)} file(s)."
+    if moved:
+        summary += "\n" + "\n".join(f"- {m}" for m in moved[:20])
+        if len(moved) > 20:
+            summary += f"\n- ... and {len(moved) - 20} more"
+    if errors:
+        summary += "\nErrors:\n" + "\n".join(f"- {e}" for e in errors[:10])
+    return ToolResult(call_id="", ok=len(moved) > 0, content=summary)
+
+
+@tool(
     name="files.delete_file",
     tier=RiskTier.CONFIRM,
     description="Move a file to the CodAg trash folder.",
@@ -490,5 +554,17 @@ def create_pdf(path: str, title: str, content: str) -> ToolResult:
 
 
 # Register tools in default registry
-for t in (list_directory, read_file, search_files, create_file, edit_file, move_file, delete_file, allow_directory, create_pdf):
+for t in (
+    list_directory,
+    read_file,
+    search_files,
+    create_file,
+    edit_file,
+    move_file,
+    create_directory,
+    batch_move,
+    delete_file,
+    allow_directory,
+    create_pdf,
+):
     default_registry.register(t)

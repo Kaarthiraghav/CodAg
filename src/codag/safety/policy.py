@@ -41,11 +41,11 @@ class PolicyEngine:
         args = call.arguments
 
         # 1. File actions that inherently require confirmation
-        if call.name in {"files.delete_file", "files.move_file"}:
+        if call.name in {"files.delete_file", "files.move_file", "files.batch_move"}:
             return RiskTier.CONFIRM, f"Action {call.name} requires confirmation."
 
         # 2. Overwriting an existing file or writing outside workspace
-        if call.name in {"files.create_file", "files.edit_file"}:
+        if call.name in {"files.create_file", "files.edit_file", "files.create_directory"}:
             path_val = args.get("path")
             if path_val and isinstance(path_val, str):
                 resolved = self.sandbox.resolve_path(path_val)

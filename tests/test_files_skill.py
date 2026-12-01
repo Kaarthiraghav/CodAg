@@ -99,3 +99,25 @@ def test_files_skill_crud(tmp_path: Path):
     assert Path(gen_pdf_path).exists()
     assert Path(gen_pdf_path).stat().st_size > 500
     assert "/api/download?path=" in res_gen.content
+
+    # 11. Create real directory and batch move files
+    from codag.skills.files.tools import batch_move, create_directory
+    media_dir = ws / "Media" / "Images"
+    res_dir = create_directory(str(media_dir))
+    assert res_dir.ok is True
+    assert media_dir.is_dir()
+
+    img1 = ws / "a.png"
+    img2 = ws / "b.png"
+    img1.write_text("img1")
+    img2.write_text("img2")
+
+    res_bm = batch_move([
+        {"source": str(img1), "destination": str(media_dir / "a.png")},
+        {"source": str(img2), "destination": str(media_dir)},
+    ])
+    assert res_bm.ok is True
+    assert not img1.exists()
+    assert not img2.exists()
+    assert (media_dir / "a.png").exists()
+    assert (media_dir / "b.png").exists()
