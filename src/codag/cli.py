@@ -4,7 +4,10 @@ import re
 import shutil
 import subprocess
 import sys
+import warnings
 from pathlib import Path
+
+warnings.filterwarnings("ignore", message=".*SOCKS support in urllib3.*")
 
 import typer
 from rich.console import Console
@@ -475,9 +478,10 @@ def undo(token: str = typer.Argument(None, help="Undo token (optional, defaults 
 @app.command("eval")
 def run_eval(suite: str = "all", config_dir: str = "config") -> None:
     """Run evaluation suites (router, safety, scenarios, all)."""
-    # Ensure current working directory is in sys.path
-    if "." not in sys.path and "" not in sys.path:
-        sys.path.insert(0, str(Path.cwd()))
+    repo_root = Path(__file__).resolve().parents[2]
+    for candidate in (Path.cwd(), repo_root):
+        if (candidate / "evals").is_dir() and str(candidate) not in sys.path:
+            sys.path.insert(0, str(candidate))
     from evals.run_evals import run_all_evals
     try:
         run_all_evals(config_dir=config_dir, suite=suite)

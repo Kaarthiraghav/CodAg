@@ -184,7 +184,8 @@ def run_retrieval_eval(cases_file: Path) -> tuple[int, int, float]:
 def run_all_evals(config_dir: str = "config", suite: str = "all") -> None:
     cfg = load_config(config_dir)
     router = SkillRouter(model=cfg.models.main)
-    evals_dir = Path("evals")
+    cwd_evals = Path("evals")
+    evals_dir = cwd_evals if cwd_evals.is_dir() else Path(__file__).resolve().parent
 
     table = Table(title="CodAg Evaluation Report")
     table.add_column("Suite", style="cyan bold")
