@@ -1,12 +1,13 @@
 """Persistent chat session management for multi-project workflows."""
 
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import sqlite3
 import uuid
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel
 
 
 class ChatSession(BaseModel):
@@ -58,7 +59,7 @@ class ChatManager:
     ) -> ChatSession:
         """Create a new chat session linked to a project."""
         sid = session_id or f"chat_{uuid.uuid4().hex[:8]}"
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         resolved_proj = str(Path(project_path).expanduser().resolve()) if project_path else None
 
         with sqlite3.connect(self.db_path) as conn:
@@ -146,7 +147,7 @@ class ChatManager:
         metadata: dict[str, Any] | None = None,
     ) -> None:
         """Store a message in the session and update timestamp."""
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         meta_str = json.dumps(metadata) if metadata else None
         with sqlite3.connect(self.db_path) as conn:
             conn.execute(

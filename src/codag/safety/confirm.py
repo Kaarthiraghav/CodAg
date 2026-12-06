@@ -26,7 +26,7 @@ class ConfirmUX:
 
         body_lines = [
             f"[bold]Reason:[/bold] {reason}",
-            f"[bold]Arguments:[/bold]",
+            "[bold]Arguments:[/bold]",
         ]
         for k, v in call.arguments.items():
             val_str = str(v)

@@ -1,16 +1,17 @@
 """Audit logging for all tool calls and permission decisions."""
 
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
 from pydantic import BaseModel, Field
 
-from codag.core.types import Decision, RiskTier, ToolCall
+from codag.core.types import Decision, ToolCall
 
 
 class AuditEntry(BaseModel):
-    ts: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    ts: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     turn_id: str | None = None
     tool: str
     arguments: dict[str, Any]
@@ -29,7 +30,7 @@ class AuditLogger:
         self.audit_dir.mkdir(parents=True, exist_ok=True)
 
     def _get_log_file(self) -> Path:
-        month_str = datetime.now(timezone.utc).strftime("%Y-%m")
+        month_str = datetime.now(UTC).strftime("%Y-%m")
         return self.audit_dir / f"{month_str}.jsonl"
 
     def log_decision(

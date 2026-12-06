@@ -3,18 +3,14 @@
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, patch
-import pytest
 
 from codag.core.types import RiskTier
 from codag.skills.registry import default_registry
 from codag.skills.scheduler.service import SchedulerService, parse_time_spec
 from codag.skills.scheduler.tools import (
     cancel_reminder,
-    configure_scheduler,
     create_reminder,
-    generate_launchd_service,
     list_reminders,
-    schedule_daily_briefing,
 )
 
 

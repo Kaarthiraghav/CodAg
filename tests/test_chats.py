@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from unittest.mock import MagicMock
-import pytest
+
 from typer.testing import CliRunner
 
 from codag.cli import app as cli_app
@@ -10,7 +10,6 @@ from codag.config import CodagConfig
 from codag.core.agent import Agent
 from codag.core.chats import ChatManager
 from codag.llm import LLMClient
-
 
 runner = CliRunner()
 
@@ -101,9 +100,12 @@ def test_agent_session_and_project_context(tmp_path: Path):
     assert "ready to work" in history[1]["content"]
 
     # Verify project path was injected into system content sent to LLM
-    call_args = mock_llm_client.chat.call_args[1]
-    messages_sent = call_args["messages"]
-    system_prompt = next(m["content"] for m in messages_sent if m["role"] == "system")
+    system_prompt = next(
+        m["content"]
+        for call in mock_llm_client.chat.call_args_list
+        for m in call[1].get("messages", [])
+        if m.get("role") == "system"
+    )
     assert str(proj_dir.resolve()) in system_prompt
     assert "Active Project Workspace:" in system_prompt
 

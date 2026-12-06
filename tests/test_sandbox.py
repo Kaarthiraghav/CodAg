@@ -1,5 +1,7 @@
 from pathlib import Path
+
 import pytest
+
 from codag.config import PolicyConfig
 from codag.safety.sandbox import Sandbox, SandboxError
 
@@ -70,6 +72,7 @@ def test_sandbox_symlink_traversal(tmp_path: Path):
 def test_sandbox_expands_whoami_and_user_vars(tmp_path: Path):
     import getpass
     from unittest.mock import MagicMock
+
     from codag.cli import _stream_agent_turn
     from codag.core.types import AgentEvent
 

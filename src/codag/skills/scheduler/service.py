@@ -1,18 +1,16 @@
 """Scheduler service using APScheduler and SQLite persistence."""
 
-from datetime import datetime, timedelta, timezone
-import os
-from pathlib import Path
 import re
 import sqlite3
-import subprocess
 import sys
 import uuid
+from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from apscheduler.triggers.date import DateTrigger
 from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.date import DateTrigger
 
 from codag.skills.system.tools import notify as system_notify
 
@@ -234,7 +232,7 @@ class SchedulerService:
     def generate_launchd_plist(self) -> str:
         """Generate a launchd agent plist string for login autostart."""
         user_home = Path.home()
-        codag_bin = shutil_which_codag = sys.executable
+        codag_bin = sys.executable
         return f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">

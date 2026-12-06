@@ -1,127 +1,165 @@
-# CodAg
+# CodAg — Local Personal AI Agent
 
-**CodAg** is a local, open-source personal AI assistant running entirely on Apple Silicon (optimized for Mac Mini M4, 16 GB unified RAM). It combines multi-turn conversational intelligence, durable memory, local file and shell tools, web search with source citations, semantic document retrieval, and safe code generation behind an un-bypassable permission engine.
+**CodAg** is a privacy-first, local personal assistant and coding agent built for macOS. It pairs a **hybrid model orchestrator** (Gemini for lightweight reasoning and planning + local Ollama for heavy tool loops and code execution) with a **tiered safety permission gate**, **two-stage dynamic skill routing**, **long-term memory + user profiling**, and **autonomous custom skill synthesis**.
 
----
+## Key Features
 
-## Features
-
-- **Local & Private:** Runs with local models served via Ollama (`qwen3.5:9b` / `qwen3:8b`, `nomic-embed-text`, `qwen2.5-coder:7b`).
-- **Deterministic Python Core:** Deterministic turn pipeline where the model proposes actions and Python enforces safety, permissions, and execution boundaries.
-- **Dynamic Skill Routing:** Exposes only relevant tools per turn (capped at 8) using a two-stage router (fast keyword matching + model fallback).
-- **Hardened Permission Engine:**
-  - `READ (0)`: Runs freely (reading files, web searches, memory recall).
-  - `SAFE_WRITE (1)`: Runs freely within workspace roots (`~/CodAg/workspace`).
-  - `CONFIRM (2)`: Interactive terminal prompt for deletions, moves, overwrites, writes outside workspace, or non-allowlisted commands.
-  - `FORBIDDEN (3)`: Hard denial for `sudo`, dangerous shell operators, and deny-listed paths (`~/.ssh`, `.env`, `.pem`).
-- **Taint Tracking & Anti-Injection:** Untrusted external web content and foreign files automatically taint the turn context, escalating subsequent write actions to `CONFIRM`.
-- **Durable Memory:**
-  - Atomic facts in SQLite extracted strictly from user messages.
-  - Semantic vector search with ChromaDB and `nomic-embed-text`.
-  - Sensitive credential filter automatically discards passwords, API keys, and private tokens.
-- **Skills Ecosystem:**
-  - `files`: Read, search, create, edit, move, delete with snapshotting and trash recovery.
-  - `shell`: Subprocess execution with strict operator blocking and command allowlists.
-  - `tasks`: SQLite-backed personal task list.
-  - `notes`: Markdown notes creation, appending, and keyword search.
-  - `memory`: Remember, recall, and hard-forget user preferences and facts.
-  - `web`: Internet search via DuckDuckGo and readable page extraction via Trafilatura.
-  - `knowledge`: Semantic document indexing with incremental hashing and Q&A citations.
-  - `code`: Test-first software project planner and builder with git-per-task commits (`CONFIRM` tier).
-  - `system`: macOS desktop actions: notifications, clipboard, opening/quitting apps, and settings (`CONFIRM` for quitting/settings).
-  - `scheduler`: APScheduler-backed reminders and daily briefings delivered as desktop notifications.
-- **Multi-Project Chat Sessions:**
-  - Maintain separate conversations isolated per project or workspace directory.
-  - Automatic project workspace injection directing relative file operations, code plans, and builds to the active project folder.
-  - Native interactive terminal chat (`codag chat [session]`, `codag chats`) with auto-detected project directories.
+- **Hybrid Model Orchestrator (`auto` / `local` / `gemini`):** Uses Gemini (`gemini-3.5-flash` with multi-model fallback via `google-genai`) for lightweight conversational turns, fallback routing, and software planning (`code_plan`), while keeping heavy multi-step tool calling, project building, and background memory/profile extraction private and local on Ollama (`qwen3.5:9b`). Switch modes live with `/model`.
+- **Dynamic Skill Routing:** A two-stage router (fast deterministic keyword matching + structured LLM fallback across all 11 skills) selects only the relevant skill per turn (up to 16 tools), keeping context clean and latency low.
+- **Tiered Safety Gate & Taint Tracking:** Every tool invocation passes through a policy engine (`READ`, `SAFE_WRITE`, `CONFIRM`, `FORBIDDEN`) with shell allowlists/blocklists, strict path sandboxing (`~/CodAg/workspace`, `~/Documents`, `~/Desktop`, `~/Downloads`, `/Volumes`), untrusted-content taint escalation, pre-modification undo snapshots, and SQLite audit logging.
+- **11 Modular Skills + Autonomous Custom Skills:**
+  - `files`: Read text/PDF/PPTX, list, search, create, edit, move, batch-organize real directories (`files.create_directory`, `files.batch_move`), generate formatted PDFs (`files.create_pdf`), and approve external folders.
+  - `code`: Test-first project planner and incremental builder with git-per-task commits.
+  - `web`: DuckDuckGo search, readable page extraction via `trafilatura`, multi-source cross-verified research (`web.research_and_verify`), file downloads (`web.download_file`), and batch academic paper downloads from arXiv/OpenAlex (`web.download_papers`).
+  - `knowledge`: Local folder indexing and citation-backed retrieval.
+  - `memory`: SQLite fact & episode persistence, ChromaDB/cosine vector similarity retrieval, and implicit user-profile reflection (`ProfileEngine`).
+  - `custom_skills`: Create, validate, register, and invoke custom Python `@tool` skills at runtime (`~/.codag/skills/`).
+  - `tasks`, `notes`, `shell`, `system` (macOS notifications, clipboard, app control), and `scheduler` (APScheduler reminders & daily briefings).
+- **Rich Terminal REPL & Token Observability:** Live human-readable tool status updates, interactive approval prompts, `/pdf` export directly to Preview, multi-project chat sessions, and per-turn token usage summaries (`input | output | thinking | total` + models used).
 
 ---
 
-## Installation
+## Requirements
+
+- **OS:** macOS (Apple Silicon recommended)
+- **Python:** 3.12+ with [`uv`](https://docs.astral.sh/uv/)
+- **Local Runtime:** [Ollama](https://ollama.com) with:
+  ```bash
+  ollama pull qwen3.5:9b
+  ollama pull nomic-embed-text
+  ```
+- **Optional Cloud Planner:** A Google AI Studio / Gemini API key stored in `~/.codag/.env`:
+  ```bash
+  GEMINI_API_KEY=your_key_here
+  ```
+  *(CodAg runs 100% locally via Ollama even if `GEMINI_API_KEY` is not set.)*
+
+---
+
+## Installation & Setup
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/user/codag.git
+git clone https://github.com/Kaarthiraghav/CodAg.git
 cd CodAg
 
-# 2. Setup Python 3.12 virtual environment using uv
-uv venv --python 3.12 .venv
-source .venv/bin/activate
+# Install dependencies in .venv
+uv sync
 
-# 3. Install CodAg with development dependencies using uv
-uv pip install -e ".[dev]"
+# Optional: install editable global `codag` CLI command
+uv tool install --editable .
 
-# 4. Pull required Ollama models
-ollama pull nomic-embed-text
+# Verify Ollama, models, config, and directories
+uv run codag doctor
 ```
-
----
-
-## Configuration
-
-CodAg uses two TOML configuration files in `config/`:
-
-- `config/codag.toml`: Configures models, temperatures, token limits, and data directories.
-- `config/policy.toml`: Defines workspace boundaries, read roots, deny patterns, and shell command allowlists.
 
 ---
 
 ## CLI Usage
 
 ```bash
-# System checkup
-uv run codag doctor
-# or with venv active:
-codag doctor
-
-# Interactive terminal chat with tools, multi-project context, and slash commands
+# Start interactive chat (auto-detects current working directory if inside a project)
 codag chat
-codag chat "Web Mining Study" --project "/Volumes/Black Hole/Web Mining"
 
-# In-chat slash commands available during `codag chat`:
-#   /help             Show available in-chat commands
-#   /chats            List saved sessions
-#   /switch <name>    Switch active chat session
-#   /new <title>      Start a new chat session
-#   /project [path]   View or change active project folder
-#   /pdf [title]      Export last response as PDF and open in macOS Preview
-#   /undo             Undo last file modification
-#   /clear            Clear screen
-#   /exit             Exit chat
+# Resume or create a named session linked to a specific folder
+codag chat "Web Mining Study" --project ~/Documents/WebMining
 
-# Manage multi-project chat sessions directly
+# Ask a single one-shot question
+codag ask "What tasks are pending right now?"
+
+# Manage multi-project chat sessions
 codag chats list
-codag chats new "CLI Tool" --project ~/projects/cli_tool
+codag chats new "Backend API" --project ~/Documents/backend
 codag chats show <session_id>
 codag chats delete <session_id>
 
-# Single-shot question or task
-codag ask "List my pending tasks"
-
-# Memory management
+# Manage long-term memory & learned user profile
 codag memory list
+codag memory profile
 codag memory forget <id_or_key>
 codag memory export --format markdown
 
-# Audit trail & undo
-codag audit
-codag undo [<token>]
+# Inspect or remove autonomous custom skills
+codag skills list
+codag skills delete <skill_name>
 
-# Evaluation suite
-codag eval
+# Inspect audit log or undo a file change
+codag audit --limit 20
+codag undo [token]
+
+# Run deterministic evaluation suites (router, safety, scenarios, memory, code)
+codag eval --suite all
+```
+
+### In-Chat Slash Commands
+
+| Command | Action |
+| :--- | :--- |
+| `/help` | Show all interactive slash commands |
+| `/model [auto\|local\|gemini]` | View orchestrator routing status or switch model mode |
+| `/chats` | List all saved chat sessions |
+| `/switch <name\|id>` | Switch to another saved session |
+| `/new <title>` | Create and switch to a new session |
+| `/project [path]` | View or change the active project workspace |
+| `/profile` | View learned user preferences and habits |
+| `/skills` | List built-in and custom skills |
+| `/pdf [title]` | Export the last assistant response as a PDF and open in Preview |
+| `/undo` | Undo the last file modification or restore deleted file |
+| `/clear` | Clear the terminal screen |
+| `/exit` / `/quit` | Exit chat |
+
+---
+
+## Architecture Overview
+
+```text
+CodAg/
+├── config/
+│   ├── codag.toml          # Model, Gemini, orchestrator, limits, and web config
+│   └── policy.toml         # Sandbox roots, shell allowlist, forbidden rules
+├── evals/
+│   └── run_evals.py        # Router, safety, scenarios, memory, and code eval suites
+├── src/codag/
+│   ├── cli.py              # Typer CLI & Rich interactive terminal REPL
+│   ├── config.py           # Pydantic configuration & ~/.codag/.env loader
+│   ├── llm.py              # Unified Ollama + google-genai client with token tracking
+│   ├── prompts.py          # Core system prompt
+│   ├── adapters/           # Console & macOS voice adapters
+│   ├── core/
+│   │   ├── agent.py        # Core ReAct tool loop, memory retrieval, safety gate hooks
+│   │   ├── orchestrator.py # Hybrid Gemini + Ollama routing & fallback logic
+│   │   ├── router.py       # Two-stage skill router (fast keywords + LLM fallback)
+│   │   ├── chats.py        # Multi-project SQLite session manager
+│   │   └── types.py        # Pydantic types, risk tiers, turn context, events
+│   ├── memory/
+│   │   ├── store.py        # SQLite episodes & durable facts
+│   │   ├── vectors.py      # ChromaDB / cosine vector search
+│   │   ├── extract.py      # Post-turn fact extraction
+│   │   └── profile.py      # Implicit user-profile reflection engine
+│   ├── safety/
+│   │   ├── permissions.py  # Tier evaluation & taint escalation
+│   │   ├── policy.py       # TOML policy & argument size/rate escalation
+│   │   ├── sandbox.py      # Path boundary & canonical containment checks
+│   │   ├── snapshots.py    # Pre-modification backups & trash undo
+│   │   ├── confirm.py      # Interactive terminal [y/n/a] approval prompt
+│   │   └── audit.py        # Append-only SQLite audit log
+│   └── skills/             # Modular built-in skills + autonomous custom_skills
+└── tests/                  # Pytest unit & integration test suite
 ```
 
 ---
 
-## Privacy & Safety Notes
+## Testing & Verification
 
-1. **Web Queries:** When web search is enabled, queries are sent to DuckDuckGo via the provider interface. All other operations (LLM inference, embeddings, storage, tools) run 100% locally on your Mac.
-2. **Reversibility:** Any file deletion moves files to `~/.codag/trash/`. File modifications create automatic snapshots in `~/.codag/backups/`. Running `codag undo` will restore previous states.
-3. **Audit Log:** Every tool call and permission decision is logged to append-only JSONL files at `~/.codag/audit/`.
+```bash
+# Unit and integration tests
+uv run pytest
+
+# Deterministic evaluation harness (router, safety, scenarios, memory, code)
+uv run codag eval --suite all
+```
 
 ---
 
-## Contributing & License
+## License
 
 Open source under the [MIT License](LICENSE).
-Contributions are welcome—please ensure `pytest tests` and `codag eval` pass before submitting pull requests.

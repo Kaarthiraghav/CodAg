@@ -1,8 +1,8 @@
 """Task management skill backed by SQLite."""
 
-from datetime import datetime, timezone
-from pathlib import Path
 import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
 
 from codag.core.types import RiskTier, ToolResult
 from codag.skills.base import tool
@@ -30,7 +30,7 @@ class TaskDatabase:
             conn.commit()
 
     def add(self, title: str) -> int:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
             cur.execute("INSERT INTO tasks (title, status, created_at) VALUES (?, 'pending', ?)", (title, now))
@@ -47,7 +47,7 @@ class TaskDatabase:
             return [dict(row) for row in cur.fetchall()]
 
     def complete(self, task_id: int) -> bool:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.execute("UPDATE tasks SET status = 'completed', completed_at = ? WHERE id = ?", (now, task_id))
             conn.commit()

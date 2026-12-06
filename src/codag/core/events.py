@@ -1,14 +1,15 @@
 """Event types and JSONL event logger for CodAg."""
 
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 
 class AgentEvent(BaseModel):
-    ts: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    ts: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     event_type: str
     turn_id: str | None = None
     data: dict[str, Any] = Field(default_factory=dict)

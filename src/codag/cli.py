@@ -1,15 +1,16 @@
 """CLI commands for CodAg (chat, ask, doctor, audit, undo)."""
 
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
+
+import typer
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
-import typer
 
 from codag.config import load_config
 from codag.core.agent import Agent
@@ -224,7 +225,7 @@ def chat(
         proj_info = f" | Project: {sess.project_path}" if sess.project_path else ""
         console.print(Panel(
             f"[bold green]CodAg Assistant[/bold green] [cyan][{sess.title}{proj_info}][/cyan]\n"
-            "[dim]Commands: /help, /chats, /switch <name>, /project [path], /profile, /skills, /pdf [title], /undo, /clear, /exit[/dim]",
+            "[dim]Commands: /help, /model, /chats, /switch <name>, /project [path], /profile, /skills, /pdf [title], /undo, /clear, /exit[/dim]",
             border_style="green",
         ))
 
@@ -482,7 +483,7 @@ def run_eval(suite: str = "all", config_dir: str = "config") -> None:
         run_all_evals(config_dir=config_dir, suite=suite)
     except SystemExit as exc:
         if exc.code != 0:
-            raise typer.Exit(code=exc.code)
+            raise typer.Exit(code=exc.code) from exc
 
 
 memory_app = typer.Typer(help="Manage durable facts in agent memory")
@@ -538,6 +539,7 @@ def memory_forget(identifier: str = typer.Argument(..., help="Fact ID or key to 
 def memory_export(format: str = typer.Option("json", help="Export format: json or markdown"), config_dir: str = "config") -> None:
     """Export all stored facts."""
     import json
+
     from codag.memory.store import MemoryStore
     cfg = load_config(config_dir)
     store = MemoryStore(cfg.paths.resolved_data_dir / "memory.db")

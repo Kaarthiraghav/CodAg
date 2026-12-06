@@ -1,7 +1,8 @@
 """Configuration loader for CodAg using tomllib and pydantic."""
 
-from pathlib import Path
 import tomllib
+from pathlib import Path
+
 from pydantic import BaseModel, Field
 
 

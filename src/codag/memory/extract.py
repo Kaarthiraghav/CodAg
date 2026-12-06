@@ -2,7 +2,6 @@
 
 import json
 import re
-from typing import Any
 
 from codag.config import MainModelConfig
 from codag.llm import LLMClient

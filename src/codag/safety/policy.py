@@ -1,7 +1,5 @@
 """Policy rules and risk escalation logic."""
 
-from pathlib import Path
-from typing import Any
 
 from codag.config import PolicyConfig
 from codag.core.types import RiskTier, ToolCall, ToolSpec
@@ -60,7 +58,7 @@ class PolicyEngine:
             # Size limit check
             content = args.get("content", "")
             if isinstance(content, str) and len(content.encode("utf-8")) > self.policy.limits.max_bytes_per_write:
-                return RiskTier.CONFIRM, f"Content size exceeds max_bytes_per_write limit."
+                return RiskTier.CONFIRM, "Content size exceeds max_bytes_per_write limit."
 
         # 3. File count check (e.g. if a tool takes a list of files)
         files_list = args.get("files") or args.get("paths")

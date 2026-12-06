@@ -1,38 +1,42 @@
 """Agent turn pipeline implementing the core loop and safety gate."""
 
-from collections.abc import Generator
 import uuid
+from collections.abc import Generator
 from typing import Any
 
+import codag.skills.system.tools  # noqa: F401  # Register system tools
 from codag.config import CodagConfig
+from codag.core.chats import ChatManager
 from codag.core.events import EventLogger
 from codag.core.orchestrator import ModelOrchestrator
 from codag.core.router import SkillRouter
-from codag.core.types import AgentEvent, Decision, RiskTier, ToolCall, ToolResult, ToolSpec, TurnContext
+from codag.core.types import AgentEvent, ToolCall, ToolResult, ToolSpec, TurnContext
 from codag.llm import LLMClient, extract_token_usage
+from codag.memory.extract import extract_facts_from_user_message
+from codag.memory.profile import ProfileEngine
+from codag.memory.retrieve import (
+    configure_memory,
+    format_memory_context,
+    retrieve_relevant_facts,
+)
+from codag.memory.store import MemoryStore
+from codag.memory.vectors import ChromaVectorStore
 from codag.prompts import SYSTEM_PROMPT
 from codag.safety.audit import AuditLogger
 from codag.safety.confirm import ConfirmUX
 from codag.safety.permissions import PermissionEngine
 from codag.safety.sandbox import Sandbox
 from codag.safety.snapshots import SnapshotManager
-from codag.memory.store import MemoryStore
-from codag.memory.profile import ProfileEngine
-from codag.memory.vectors import ChromaVectorStore
-from codag.memory.retrieve import configure_memory, format_memory_context, retrieve_relevant_facts
-from codag.memory.extract import extract_facts_from_user_message
+from codag.skills.code.tools import configure_code
+from codag.skills.custom import configure_custom_skills
 from codag.skills.files.tools import configure_file_tools
+from codag.skills.knowledge.tools import configure_knowledge
 from codag.skills.notes.tools import configure_notes
 from codag.skills.registry import SkillRegistry, default_registry
+from codag.skills.scheduler.tools import configure_scheduler
 from codag.skills.shell.tools import configure_shell
 from codag.skills.tasks.tools import configure_tasks
 from codag.skills.web.tools import configure_web
-from codag.skills.knowledge.tools import configure_knowledge
-from codag.skills.code.tools import configure_code
-from codag.skills.custom import configure_custom_skills
-import codag.skills.system.tools
-from codag.skills.scheduler.tools import configure_scheduler
-from codag.core.chats import ChatManager
 
 
 def _describe_tool_action(fn_name: str, fn_args: dict[str, Any]) -> str:
@@ -368,6 +372,7 @@ class Agent:
                     messages.append({"role": "tool", "content": err_msg, "name": fn_name})
                     continue
 
+                ctx.tools_used.append(fn_name)
                 result: ToolResult = tool_def(**fn_args)
                 if result.untrusted:
                     ctx.tainted = True
@@ -421,6 +426,17 @@ class Agent:
             except Exception:
                 pass
 
+        self._post_turn_memory_and_profile(ctx, turn_id, user_message, final_content)
+        self._finalize_turn_usage(ctx)
+
+    def _post_turn_memory_and_profile(
+        self,
+        ctx: TurnContext,
+        turn_id: str,
+        user_message: str,
+        final_content: str,
+    ) -> None:
+        """Persist episode, extract durable facts, and reflect on user profile/habits."""
         try:
             self.memory_store.add_episode(turn_id, user_message, final_content)
 
@@ -442,9 +458,16 @@ class Agent:
                     f"{fact['key']}: {fact['value']}",
                     metadata=fact,
                 )
+            self.profile_engine.reflect_on_interaction(
+                turn_id=turn_id,
+                user_message=user_message,
+                assistant_message=final_content,
+                tools_used=list(ctx.tools_used),
+                llm=self.llm,
+                model=self.config.models.main,
+            )
         except Exception:
             pass
-        self._finalize_turn_usage(ctx)
 
     def run_turn_events(
         self,
@@ -642,6 +665,7 @@ class Agent:
                     messages.append({"role": "tool", "content": err_msg, "name": fn_name})
                     continue
 
+                ctx.tools_used.append(fn_name)
                 result: ToolResult = tool_def(**fn_args)
                 if result.untrusted:
                     ctx.tainted = True
@@ -690,38 +714,7 @@ class Agent:
             except Exception:
                 pass
 
-        try:
-            self.memory_store.add_episode(turn_id, user_message, final_content)
-            extracted = extract_facts_from_user_message(
-                user_message,
-                llm=self.llm,
-                model=self.config.models.main,
-            )
-            for fact in extracted:
-                fid = self.memory_store.add_or_update_fact(
-                    key=fact["key"],
-                    value=fact["value"],
-                    category=fact["category"],
-                    source_turn=turn_id,
-                )
-                self.vector_store.upsert(
-                    "facts",
-                    f"fact_{fid}",
-                    f"{fact['key']}: {fact['value']}",
-                    metadata=fact,
-                )
-            # Implicit interaction reflection (Hermes-style user profiling)
-            tool_names = [call.tool for call in ctx.tool_calls]
-            self.profile_engine.reflect_on_interaction(
-                turn_id=turn_id,
-                user_message=user_message,
-                assistant_message=final_content,
-                tools_used=tool_names,
-                llm=self.llm,
-                model=self.config.models.main,
-            )
-        except Exception:
-            pass
+        self._post_turn_memory_and_profile(ctx, turn_id, user_message, final_content)
 
         if session and final_content:
             try:

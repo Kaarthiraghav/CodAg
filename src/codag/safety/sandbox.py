@@ -3,8 +3,8 @@
 import fnmatch
 import getpass
 import os
-from pathlib import Path
 import re
+from pathlib import Path
 
 from codag.config import PolicyConfig
 

@@ -1,7 +1,8 @@
 from pathlib import Path
+
 from typer.testing import CliRunner
+
 from codag.cli import app
-from codag.config import CodagConfig
 from codag.memory.store import MemoryStore
 
 runner = CliRunner()

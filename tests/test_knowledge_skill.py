@@ -1,9 +1,14 @@
 from pathlib import Path
 from unittest.mock import MagicMock
+
 from codag.config import PolicyConfig
 from codag.memory.vectors import ChromaVectorStore
 from codag.safety.sandbox import Sandbox
-from codag.skills.knowledge.tools import ask_documents, configure_knowledge, index_folder
+from codag.skills.knowledge.tools import (
+    ask_documents,
+    configure_knowledge,
+    index_folder,
+)
 
 
 def test_knowledge_indexing_and_incremental(tmp_path: Path):

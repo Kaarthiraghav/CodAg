@@ -1,7 +1,6 @@
 """Tests for the Voice Adapters (STT, TTS, confirmation parsing)."""
 
-from unittest.mock import MagicMock, patch
-import pytest
+from unittest.mock import patch
 
 from codag.adapters.voice_adapter import (
     VoiceInputAdapter,

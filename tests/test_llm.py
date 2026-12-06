@@ -1,4 +1,5 @@
 from unittest.mock import MagicMock
+
 from codag.config import MainModelConfig, OllamaConfig
 from codag.core.events import EventLogger
 from codag.llm import LLMClient

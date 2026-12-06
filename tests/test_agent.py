@@ -1,5 +1,6 @@
 from pathlib import Path
 from unittest.mock import MagicMock
+
 from codag.config import CodagConfig
 from codag.core.agent import Agent
 from codag.llm import LLMClient

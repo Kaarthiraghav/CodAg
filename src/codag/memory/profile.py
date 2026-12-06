@@ -1,9 +1,9 @@
 """User profile synthesis, habit mining, and implicit reflection engine."""
 
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from codag.config import MainModelConfig
@@ -64,7 +64,7 @@ class ProfileEngine:
             return res
 
     def update_aspect(self, aspect: str, summary: str, details: list[str]) -> None:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         clean_details = [d for d in details if not is_sensitive(d)]
         with sqlite3.connect(self.db_path) as conn:
             conn.execute("""
@@ -187,7 +187,7 @@ If no durable traits can be inferred, return {{"traits": []}}
             if not traits:
                 return []
 
-            now = datetime.now(timezone.utc).isoformat()
+            now = datetime.now(UTC).isoformat()
             saved_obs: list[str] = []
 
             with sqlite3.connect(self.db_path) as conn:

@@ -1,4 +1,5 @@
 from unittest.mock import MagicMock, patch
+
 from codag.skills.web.tools import (
     SearchProvider,
     configure_web,
@@ -87,7 +88,7 @@ def test_research_and_verify_multi_source():
             body = "Apple M4 chip has a 10-core CPU, 10-core GPU, and 16-core Neural Engine with 120GB/s memory bandwidth."
         else:
             body = "Our benchmarks confirm the Apple M4 16-core Neural Engine delivers 38 TOPS and 120GB/s unified memory."
-        resp.content = f"<html><body><p>{body}</p></body></html>".encode("utf-8")
+        resp.content = f"<html><body><p>{body}</p></body></html>".encode()
         resp.text = body
         return resp
 

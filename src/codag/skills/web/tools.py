@@ -1,11 +1,11 @@
 """Web search and page fetching with safety bounds, anti-injection delimiting, and untrusted tagging."""
 
+import re
 from abc import ABC, abstractmethod
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-import re
-from typing import Any
 from urllib.parse import urlparse
+
 import httpx
 import trafilatura
 
@@ -54,8 +54,8 @@ class DuckDuckGoSearchProvider(SearchProvider):
             resp = client.post("https://html.duckduckgo.com/html/", data={"q": query})
             resp.raise_for_status()
         html = resp.text
-        links = re.findall(r'<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html, flags=re.S)
-        snippets = re.findall(r'<a[^>]*class="result__snippet"[^>]*>(.*?)</a>', html, flags=re.S)
+        links = re.findall(r'<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html, flags=re.DOTALL)
+        snippets = re.findall(r'<a[^>]*class="result__snippet"[^>]*>(.*?)</a>', html, flags=re.DOTALL)
         out: list[dict[str, str]] = []
         for idx, (raw_href, raw_title) in enumerate(links[:max_results]):
             url = raw_href
@@ -171,7 +171,7 @@ _STOPWORDS = frozenset({
 def _fetch_clean_text(url: str, timeout: float = 15.0) -> str:
     """Fetch an HTTP/HTTPS URL and extract readable text via trafilatura."""
     clean_url = url.strip()
-    if not (clean_url.startswith("http://") or clean_url.startswith("https://")):
+    if not clean_url.startswith(("http://", "https://")):
         raise ValueError(f"Forbidden URL scheme: {clean_url!r}. Only HTTP/HTTPS URLs are allowed.")
 
     headers = {"User-Agent": "CodAg/0.2 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
@@ -229,7 +229,7 @@ def _extract_relevant_passages(text: str, query: str, max_chars: int = 1600) -> 
     scored.sort(key=lambda item: (-item[0], item[1]))
     chosen: list[tuple[int, str]] = []
     used_chars = 0
-    for score, idx, para in scored:
+    for _score, idx, para in scored:
         if used_chars + len(para) + 2 > max_chars:
             if not chosen:
                 chosen.append((idx, para[:max_chars]))
@@ -295,7 +295,7 @@ def research_and_verify(query: str, num_sources: int = 4) -> ToolResult:
         seen_domains: set[str] = set()
         for item in candidates:
             url = item.get("url", "").strip()
-            if not (url.startswith("http://") or url.startswith("https://")):
+            if not url.startswith(("http://", "https://")):
                 continue
             domain = urlparse(url).netloc.lower().removeprefix("www.")
             if domain and domain not in seen_domains:
@@ -375,7 +375,7 @@ def research_and_verify(query: str, num_sources: int = 4) -> ToolResult:
 def download_file(url: str, output_path: str) -> ToolResult:
     """Download a file from an HTTP/HTTPS URL and save it within permitted workspace paths."""
     clean_url = url.strip()
-    if not (clean_url.startswith("http://") or clean_url.startswith("https://")):
+    if not clean_url.startswith(("http://", "https://")):
         return ToolResult(
             call_id="",
             ok=False,

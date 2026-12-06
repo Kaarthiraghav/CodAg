@@ -1,11 +1,11 @@
 """LLM client wrappers for local Ollama and cloud Gemini (google-genai)."""
 
-from collections.abc import Generator
-from dataclasses import dataclass, field
-import json
 import os
 import time
+from collections.abc import Generator
+from dataclasses import dataclass, field
 from typing import Any
+
 import ollama
 
 from codag.config import GeminiConfig, MainModelConfig, OllamaConfig, load_codag_env

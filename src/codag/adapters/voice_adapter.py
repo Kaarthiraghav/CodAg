@@ -2,7 +2,8 @@
 
 import re
 import subprocess
-from typing import Any, Generator
+from collections.abc import Generator
+from typing import Any
 
 from codag.adapters.base import InputAdapter, OutputAdapter
 from codag.core.types import AgentEvent

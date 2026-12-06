@@ -6,15 +6,13 @@ Supports Hermes-style autonomous skill creation:
 """
 
 import importlib.util
-import inspect
-from pathlib import Path
 import re
 import shutil
 import sys
 import tomllib
-from typing import Any
+from pathlib import Path
 
-from codag.core.types import RiskTier, ToolResult, ToolSpec
+from codag.core.types import RiskTier, ToolResult
 from codag.skills.base import ToolDefinition, tool
 from codag.skills.registry import SkillRegistry, default_registry
 

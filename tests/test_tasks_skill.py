@@ -1,5 +1,11 @@
 from pathlib import Path
-from codag.skills.tasks.tools import add_task, complete_task, configure_tasks, list_tasks
+
+from codag.skills.tasks.tools import (
+    add_task,
+    complete_task,
+    configure_tasks,
+    list_tasks,
+)
 
 
 def test_tasks_lifecycle(tmp_path: Path):

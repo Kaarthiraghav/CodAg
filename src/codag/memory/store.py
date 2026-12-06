@@ -1,8 +1,8 @@
 """SQLite storage for durable facts and episodic conversation history."""
 
-from datetime import datetime, timezone
-from pathlib import Path
 import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 
@@ -48,7 +48,7 @@ class MemoryStore:
         category: str = "general",
         source_turn: str | None = None,
     ) -> int:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
             cur.execute("""
@@ -110,7 +110,7 @@ class MemoryStore:
         assistant_message: str,
         summary: str | None = None,
     ) -> int:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
             cur.execute("""

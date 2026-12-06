@@ -81,8 +81,8 @@ def _extract_pdf_text(path: Path, max_chars: int = 8000) -> str:
 
 
 def _extract_pptx_text(path: Path, max_chars: int = 8000) -> str:
-    import zipfile
     import xml.etree.ElementTree as ET
+    import zipfile
     try:
         texts = []
         chars_count = 0
@@ -435,12 +435,13 @@ def allow_directory(path: str, write: bool = False) -> ToolResult:
 
 def generate_pdf_from_markdown(pdf_path: Path, title: str, content: str) -> None:
     """Render markdown-formatted notes into a styled PDF with headers, bullets, and page numbers."""
-    from reportlab.lib.pagesizes import letter
-    from reportlab.lib import colors
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, HRFlowable
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.pdfgen import canvas
     import re
+
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.pdfgen import canvas
+    from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
 
     class NumberedCanvas(canvas.Canvas):
         def __init__(self, *args, **kwargs):
@@ -557,7 +558,7 @@ def generate_pdf_from_markdown(pdf_path: Path, title: str, content: str) -> None
             story.append(Paragraph(fmt[3:], h1_style))
         elif trimmed.startswith("### "):
             story.append(Paragraph(fmt[4:], h2_style))
-        elif trimmed.startswith("- ") or trimmed.startswith("* "):
+        elif trimmed.startswith(("- ", "* ")):
             story.append(Paragraph(f"&bull; {fmt[2:]}", bullet_style))
         elif re.match(r"^\d+\.\s+", trimmed):
             num = re.match(r"^(\d+\.)\s+(.*)", fmt)
@@ -592,7 +593,7 @@ def create_pdf(path: str, title: str, content: str) -> ToolResult:
         return ToolResult(
             call_id="",
             ok=True,
-            content=f"Successfully generated PDF document at '{resolved}'.\nDownload or view: /api/download?path={resolved}",
+            content=f"Successfully generated PDF document at '{resolved}'.",
             undo_token=undo_token,
         )
     except SandboxError as exc:

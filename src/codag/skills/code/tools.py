@@ -1,7 +1,5 @@
 """Tools for the code skill: plan_project and build_project."""
 
-from pathlib import Path
-from typing import Any
 
 from codag.core.types import RiskTier, ToolResult
 from codag.llm import LLMClient
@@ -11,8 +9,9 @@ from codag.safety.snapshots import SnapshotManager
 from codag.skills.base import tool
 from codag.skills.code.executor import execute_build
 from codag.skills.code.planner import (
-    ProjectPlan,
     format_plan_markdown,
+)
+from codag.skills.code.planner import (
     plan_project as planner_plan_project,
 )
 from codag.skills.registry import default_registry

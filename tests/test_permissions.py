@@ -1,5 +1,5 @@
 from codag.config import PolicyConfig
-from codag.core.types import Decision, RiskTier, ToolCall, ToolSpec, TurnContext
+from codag.core.types import RiskTier, ToolCall, ToolSpec, TurnContext
 from codag.safety.permissions import PermissionEngine
 
 

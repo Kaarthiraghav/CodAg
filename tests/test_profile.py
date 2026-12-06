@@ -43,7 +43,7 @@ def test_profile_reflection_with_mock_llm(tmp_path: Path):
 
     obs = engine.reflect_on_interaction(
         turn_id="turn_123",
-        user_message="In the Black Hole Hard Disk there is a folder called Web Mining. Make a study plan for 5 days.",
+        user_message="In the External Hard Disk there is a folder called Web Mining. Make a study plan for 5 days.",
         assistant_message="Here is your 5-day study plan covering all topics.",
         tools_used=["files.read_file", "files.list_directory"],
         llm=mock_llm,
@@ -58,3 +58,59 @@ def test_profile_reflection_with_mock_llm(tmp_path: Path):
     assert "projects" in full
     assert "work_style" in full
     assert "Working on Web Mining module on external drive" in full["projects"]["details"]
+
+
+def test_agent_run_turn_reflects_tools_used(tmp_path: Path, monkeypatch):
+    """Ensure Agent.run_turn tracks executed tool names and triggers ProfileEngine reflection."""
+    from codag.config import CodagConfig, PathsConfig
+    from codag.core.agent import Agent
+    from codag.core.types import RiskTier, ToolResult
+    from codag.skills.base import tool
+    from codag.skills.registry import SkillRegistry
+
+    cfg = CodagConfig(paths=PathsConfig(data_dir=str(tmp_path)))
+    registry = SkillRegistry()
+
+    @tool(name="files.dummy_echo", tier=RiskTier.READ, description="Echo text for testing.")
+    def dummy_echo(text: str) -> ToolResult:
+        return ToolResult(call_id="", ok=True, content=f"echo: {text}")
+
+    registry.register(dummy_echo)
+    agent = Agent(cfg, registry=registry)
+    agent.confirm_ux.request_approval = lambda *a, **kw: True
+
+    tc = MagicMock()
+    tc.id = "call_1"
+    tc.function.name = "files.dummy_echo"
+    tc.function.arguments = {"text": "hello"}
+    tc.thought_signature = None
+
+    resp1 = MagicMock()
+    resp1.message.content = ""
+    resp1.message.tool_calls = [tc]
+    resp1.prompt_eval_count = 10
+    resp1.eval_count = 5
+    resp1.thinking_tokens = 0
+    resp1.model = "qwen3.5:9b"
+
+    resp2 = MagicMock()
+    resp2.message.content = "Done echoing."
+    resp2.message.tool_calls = None
+    resp2.prompt_eval_count = 15
+    resp2.eval_count = 6
+    resp2.thinking_tokens = 0
+    resp2.model = "qwen3.5:9b"
+
+    agent.llm.chat = MagicMock(side_effect=[resp1, resp2])
+    captured_tools: list[list[str]] = []
+
+    def fake_reflect(**kwargs):
+        captured_tools.append(kwargs.get("tools_used", []))
+        return []
+
+    agent.profile_engine.reflect_on_interaction = MagicMock(side_effect=fake_reflect)
+    monkeypatch.setattr("codag.core.agent.extract_facts_from_user_message", lambda *a, **kw: [])
+
+    chunks = list(agent.run_turn("read file test.txt"))
+    assert any("Done echoing." in c for c in chunks)
+    assert captured_tools == [["files.dummy_echo"]]

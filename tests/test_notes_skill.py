@@ -1,5 +1,12 @@
 from pathlib import Path
-from codag.skills.notes.tools import append_note, configure_notes, create_note, list_notes, search_notes
+
+from codag.skills.notes.tools import (
+    append_note,
+    configure_notes,
+    create_note,
+    list_notes,
+    search_notes,
+)
 
 
 def test_notes_lifecycle(tmp_path: Path):

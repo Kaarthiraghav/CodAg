@@ -1,4 +1,5 @@
 from unittest.mock import MagicMock
+
 from codag.memory.extract import extract_facts_from_user_message, is_sensitive
 
 

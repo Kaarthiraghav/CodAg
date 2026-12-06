@@ -1,7 +1,6 @@
 """Tests for the system skill: notifications, clipboard, apps, and settings."""
 
 from unittest.mock import MagicMock, patch
-import pytest
 
 from codag.config import PolicyConfig
 from codag.core.types import RiskTier, ToolCall, TurnContext

@@ -1,10 +1,11 @@
 """Base skill abstractions, manifest loading, and @tool decorator."""
 
-import functools
 import inspect
-from pathlib import Path
 import tomllib
-from typing import Any, Callable, get_type_hints
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, get_type_hints
+
 from pydantic import BaseModel, Field
 
 from codag.core.types import RiskTier, ToolResult, ToolSpec

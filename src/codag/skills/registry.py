@@ -1,6 +1,5 @@
 """Skill and tool registry."""
 
-from typing import Callable
 from codag.core.types import ToolSpec
 from codag.skills.base import ToolDefinition
 

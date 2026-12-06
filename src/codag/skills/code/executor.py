@@ -1,9 +1,9 @@
 """Executor for code skill: test-first implementation and git-per-task commits."""
 
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
 from codag.config import MainModelConfig
@@ -168,7 +168,7 @@ def execute_build(
 
         # D. GIT COMMIT PER TASK
         subprocess.run(["git", "add", "."], cwd=resolved_target, check=True, capture_output=True, text=True)
-        commit_res = subprocess.run(
+        subprocess.run(
             ["git", "commit", "-m", task.commit_message],
             cwd=resolved_target,
             check=True,

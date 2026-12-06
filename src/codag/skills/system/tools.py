@@ -1,9 +1,6 @@
 """System skill: macOS actions (notifications, clipboard, apps, settings)."""
 
-import json
-from pathlib import Path
 import subprocess
-from typing import Any
 
 from codag.core.types import RiskTier, ToolResult
 from codag.skills.base import tool
@@ -26,7 +23,7 @@ def notify(title: str, message: str) -> ToolResult:
     safe_msg = _escape_applescript_string(message)
     script = f'display notification "{safe_msg}" with title "{safe_title}"'
     try:
-        proc = subprocess.run(
+        subprocess.run(
             ["osascript", "-e", script],
             capture_output=True,
             text=True,
@@ -49,7 +46,7 @@ def notify(title: str, message: str) -> ToolResult:
 def open_app(app_name: str) -> ToolResult:
     """Open an application using macOS `open -a`."""
     try:
-        proc = subprocess.run(
+        subprocess.run(
             ["open", "-a", app_name],
             capture_output=True,
             text=True,
@@ -124,7 +121,7 @@ def quit_app(app_name: str) -> ToolResult:
     safe_name = _escape_applescript_string(app_name)
     script = f'tell application "{safe_name}" to quit'
     try:
-        proc = subprocess.run(
+        subprocess.run(
             ["osascript", "-e", script],
             capture_output=True,
             text=True,

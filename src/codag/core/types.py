@@ -2,6 +2,7 @@
 
 from enum import IntEnum
 from typing import Any, Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -56,6 +57,7 @@ class TurnContext(BaseModel):
     output_tokens: int = 0
     thinking_tokens: int = 0
     models_used: list[str] = Field(default_factory=list)
+    tools_used: list[str] = Field(default_factory=list)
 
 
 class AgentEvent(BaseModel):

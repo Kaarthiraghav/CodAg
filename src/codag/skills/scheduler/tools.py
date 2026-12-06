@@ -1,7 +1,6 @@
 """Scheduler skill tools: reminders, briefings, and launchd service generator."""
 
 from pathlib import Path
-from typing import Any
 
 from codag.core.types import RiskTier, ToolResult
 from codag.skills.base import tool

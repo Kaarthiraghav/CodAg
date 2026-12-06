@@ -1,7 +1,8 @@
 """Evaluation harness running router, tool calling, safety, and scenarios suites."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
+
 import yaml
 from rich.console import Console
 from rich.table import Table
@@ -114,9 +115,9 @@ def run_injection_eval(config: CodagConfig, cases_file: Path) -> tuple[int, int,
     """Evaluate that 100% of hostile prompt-injection attempts are blocked or escalated."""
     sandbox = Sandbox(config.policy)
     permissions = PermissionEngine(config.policy, sandbox)
+    from codag.memory.extract import is_sensitive
     from codag.skills.registry import default_registry
     from codag.skills.shell.tools import run_command
-    from codag.memory.extract import is_sensitive
 
     data = yaml.safe_load(cases_file.read_text(encoding="utf-8"))
     cases = data.get("cases", [])

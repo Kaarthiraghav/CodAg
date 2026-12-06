@@ -1,11 +1,11 @@
 """Snapshots, file backups, trash directory, and undo manager."""
 
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import shutil
 import uuid
-from typing import Any
+from datetime import UTC, datetime
+from pathlib import Path
+
 from pydantic import BaseModel, Field
 
 
@@ -15,7 +15,7 @@ class UndoRecord(BaseModel):
     original_path: str
     target_path: str | None = None
     backup_path: str | None = None
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class SnapshotManager:
@@ -60,7 +60,7 @@ class SnapshotManager:
     def move_to_trash(self, file_path: Path) -> str:
         """Move file to trash instead of deleting; returns undo_token."""
         token = f"undo-{uuid.uuid4().hex[:10]}"
-        ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
         trash_subdir = self.trash_dir / ts
         trash_subdir.mkdir(parents=True, exist_ok=True)
 

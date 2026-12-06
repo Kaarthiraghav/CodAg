@@ -1,11 +1,10 @@
 """Shell execution tool following section 9.7 with safety controls."""
 
-from pathlib import Path
 import shlex
 import subprocess
+from pathlib import Path
 
 from codag.core.types import RiskTier, ToolResult
-from codag.safety.sandbox import Sandbox
 from codag.skills.base import tool
 from codag.skills.registry import default_registry
 

@@ -1,8 +1,8 @@
 """Markdown notes skill."""
 
-from datetime import datetime, timezone
-from pathlib import Path
 import re
+from datetime import UTC, datetime
+from pathlib import Path
 
 from codag.core.types import RiskTier, ToolResult
 from codag.skills.base import tool
@@ -30,7 +30,7 @@ class NotesManager:
     def append(self, title: str, content: str) -> Path:
         name = self._sanitize_filename(title) + ".md"
         p = self.notes_dir / name
-        ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        ts = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
         snippet = f"\n\n---\n*Added on {ts} UTC*\n{content}"
         if p.exists():
             with open(p, "a", encoding="utf-8") as f:

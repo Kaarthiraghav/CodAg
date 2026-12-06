@@ -2,7 +2,6 @@
 
 import hashlib
 from pathlib import Path
-from typing import Any
 
 from codag.core.types import RiskTier, ToolResult
 from codag.memory.vectors import VectorStore

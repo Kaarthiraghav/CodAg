@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from codag.config import CodagConfig, load_config
 
 

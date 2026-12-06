@@ -1,13 +1,13 @@
 """Unit tests for autonomous custom skill creation, hot loading, and deletion."""
 
 from pathlib import Path
+
 from codag.skills.base import ToolDefinition
 from codag.skills.custom import (
     configure_custom_skills,
     create_custom_skill,
     delete_custom_skill,
     list_custom_skills,
-    load_all_custom_skills,
 )
 from codag.skills.registry import SkillRegistry
 

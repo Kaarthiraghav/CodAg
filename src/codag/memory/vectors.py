@@ -1,9 +1,10 @@
 """Vector store interface wrapping ChromaDB with local embeddings."""
 
-from abc import ABC, abstractmethod
 import math
+from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
+
 import ollama
 
 
@@ -22,7 +23,7 @@ class VectorStore(ABC):
 
 
 def _cosine_similarity(v1: list[float], v2: list[float]) -> float:
-    dot = sum(a * b for a, b in zip(v1, v2))
+    dot = sum(a * b for a, b in zip(v1, v2, strict=False))
     mag1 = math.sqrt(sum(a * a for a in v1))
     mag2 = math.sqrt(sum(b * b for b in v2))
     if mag1 == 0 or mag2 == 0:
@@ -127,7 +128,7 @@ class ChromaVectorStore(VectorStore):
                 ids = res.get("ids", [[]])[0]
                 docs = res.get("documents", [[]])[0]
                 metas = res.get("metadatas", [[]])[0]
-                for d_id, doc, meta in zip(ids, docs, metas):
+                for d_id, doc, meta in zip(ids, docs, metas, strict=False):
                     results.append({"id": d_id, "text": doc, "metadata": meta})
                 return results
             except Exception:
@@ -139,7 +140,7 @@ class ChromaVectorStore(VectorStore):
             return []
 
         scored = []
-        for d_id, item in coll_data.items():
+        for _d_id, item in coll_data.items():
             sim = _cosine_similarity(emb, item["embedding"]) if emb and item["embedding"] else 0.0
             scored.append((sim, item))
 

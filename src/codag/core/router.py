@@ -2,11 +2,11 @@
 
 import re
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 from codag.config import MainModelConfig
 from codag.llm import LLMClient
-from codag.skills.base import SkillManifest, load_manifest
 
 
 class RouterDecision(BaseModel):
@@ -145,24 +145,25 @@ class SkillRouter:
         if not self.llm:
             return None
 
+        skill_lines = "\n".join(f"- {k}: {v}" for k, v in SKILL_DESCRIPTIONS.items())
+        valid_skills = [*SKILL_DESCRIPTIONS.keys(), "none"]
+        skill_choices = "|".join(f'"{s}"' for s in valid_skills)
+
         prompt = f"""You are the skill router for CodAg. Select which skill handles this request, or 'none' if it is plain conversation without tools.
 
 Skills:
-- files: {SKILL_DESCRIPTIONS['files']}
-- shell: {SKILL_DESCRIPTIONS['shell']}
-- tasks: {SKILL_DESCRIPTIONS['tasks']}
-- notes: {SKILL_DESCRIPTIONS['notes']}
+{skill_lines}
 - none: General chit-chat, greetings, or questions requiring no tool.
 
 Request: {text}
 
-Respond in JSON only with schema: {{"skill": "files"|"shell"|"tasks"|"notes"|"none", "confidence": 0.0 to 1.0}}
+Respond in JSON only with schema: {{"skill": {skill_choices}, "confidence": 0.0 to 1.0}}
 """
         try:
             schema = {
                 "type": "object",
                 "properties": {
-                    "skill": {"type": "string", "enum": ["files", "shell", "tasks", "notes", "none"]},
+                    "skill": {"type": "string", "enum": valid_skills},
                     "confidence": {"type": "number"},
                 },
                 "required": ["skill", "confidence"],

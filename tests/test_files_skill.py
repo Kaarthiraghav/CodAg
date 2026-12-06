@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from codag.config import PolicyConfig
 from codag.safety.sandbox import Sandbox
 from codag.safety.snapshots import SnapshotManager
@@ -98,7 +99,7 @@ def test_files_skill_crud(tmp_path: Path):
     assert res_gen.ok is True
     assert Path(gen_pdf_path).exists()
     assert Path(gen_pdf_path).stat().st_size > 500
-    assert "/api/download?path=" in res_gen.content
+    assert "day1_notes.pdf" in res_gen.content
 
     # 11. Create real directory and batch move files
     from codag.skills.files.tools import batch_move, create_directory

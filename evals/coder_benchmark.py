@@ -1,7 +1,7 @@
 """Benchmark comparing default qwen3.5:9b against qwen2.5-coder:7b for code execution."""
 
-import time
 from pathlib import Path
+
 from rich.console import Console
 from rich.table import Table
 

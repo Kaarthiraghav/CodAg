@@ -4,9 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
-from codag.config import CodagConfig, PolicyConfig
+from codag.config import PolicyConfig
 from codag.core.router import SkillRouter
 from codag.core.types import RiskTier, ToolCall, TurnContext
 from codag.safety.audit import AuditLogger
@@ -15,12 +13,10 @@ from codag.safety.sandbox import Sandbox
 from codag.safety.snapshots import SnapshotManager
 from codag.skills.code.executor import execute_build
 from codag.skills.code.planner import (
-    ProjectPlan,
     format_plan_markdown,
     generate_default_todo_plan,
     plan_project,
 )
-from codag.skills.code.tools import configure_code
 from codag.skills.registry import default_registry
 
 
