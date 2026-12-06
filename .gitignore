@@ -39,8 +39,16 @@ env/
 *.swp
 *.swo
 
-# Testing & Coverage
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Testing, Linting & Coverage
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 
